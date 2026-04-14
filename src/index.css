@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-neon-green: #00FF41;
+  --color-matrix-bg: #000000;
+  --font-orbitron: 'Orbitron', sans-serif;
+  --font-inter: 'Inter', sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-black text-white font-inter min-h-screen antialiased selection:bg-neon-green selection:text-black;
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-black/40 backdrop-blur-xl border border-neon-green/20 rounded-2xl shadow-[0_0_15px_rgba(0,255,65,0.1)];
+  }
+  
+  .glass-card:hover {
+    @apply border-neon-green/50 shadow-[0_0_30px_rgba(0,255,65,0.2)];
+  }
+
+  .neon-text {
+    @apply text-neon-green drop-shadow-[0_0_8px_rgba(0,255,65,0.8)];
+  }
+
+  .neon-border {
+    @apply border border-neon-green shadow-[0_0_10px_rgba(0,255,65,0.5)];
+  }
+
+  .neon-button {
+    @apply bg-neon-green/10 text-neon-green border border-neon-green px-6 py-3 rounded-lg font-orbitron tracking-widest uppercase transition-all duration-300 hover:bg-neon-green hover:text-black hover:shadow-[0_0_20px_rgba(0,255,65,0.8)] active:transform active:scale-95;
+  }
+
+  .input-field {
+    @apply w-full bg-black/50 border border-neon-green/30 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-neon-green focus:shadow-[0_0_10px_rgba(0,255,65,0.3)] transition-all;
+  }
+  
+  /* Make all touch targets at least 48px high for mobile first */
+  .touch-target {
+    @apply min-h-[48px];
+  }
+}
