@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import RegistrationForm from './pages/RegistrationForm';
 import AdminDashboard from './pages/AdminDashboard';
+import NeonCursor from './components/NeonCursor';
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
 
       {/* Main Content */}
       <main className="relative z-10 w-full min-h-screen">
+        <NeonCursor />
         <Routes>
           <Route path="/" element={<RegistrationForm />} />
           <Route path="/admin" element={<AdminDashboard />} />

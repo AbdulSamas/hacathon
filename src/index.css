@@ -11,19 +11,29 @@
   body {
     @apply bg-black text-white font-inter min-h-screen antialiased selection:bg-neon-green selection:text-black;
   }
+
+  @media (min-width: 768px) {
+    body {
+      cursor: none;
+    }
+  }
 }
 
 @layer utilities {
   .glass-card {
-    @apply bg-black/40 backdrop-blur-xl border border-neon-green/20 rounded-2xl shadow-[0_0_15px_rgba(0,255,65,0.1)];
+    @apply bg-black/40 backdrop-blur-xl border border-neon-green/20 rounded-2xl shadow-[0_0_18px_rgba(0,255,65,0.12)] transition-transform duration-300 will-change-transform;
   }
   
   .glass-card:hover {
-    @apply border-neon-green/50 shadow-[0_0_30px_rgba(0,255,65,0.2)];
+    @apply border-neon-green/50 shadow-[0_0_34px_rgba(0,255,65,0.22)] -translate-y-0.5;
   }
 
   .neon-text {
     @apply text-neon-green drop-shadow-[0_0_8px_rgba(0,255,65,0.8)];
+  }
+
+  .neon-heading-glow {
+    animation: headingGlow 2.2s ease-in-out infinite;
   }
 
   .neon-border {
@@ -31,15 +41,39 @@
   }
 
   .neon-button {
-    @apply bg-neon-green/10 text-neon-green border border-neon-green px-6 py-3 rounded-lg font-orbitron tracking-widest uppercase transition-all duration-300 hover:bg-neon-green hover:text-black hover:shadow-[0_0_20px_rgba(0,255,65,0.8)] active:transform active:scale-95;
+    @apply bg-neon-green/10 text-neon-green border border-neon-green px-6 py-3 rounded-lg font-orbitron tracking-widest uppercase transition-all duration-300 hover:bg-neon-green hover:text-black hover:shadow-[0_0_28px_rgba(0,255,65,0.9)] active:transform active:scale-95;
   }
 
   .input-field {
-    @apply w-full bg-black/50 border border-neon-green/30 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-neon-green focus:shadow-[0_0_10px_rgba(0,255,65,0.3)] transition-all;
+    @apply w-full bg-black/50 border border-neon-green/30 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-neon-green focus:shadow-[0_0_12px_rgba(0,255,65,0.35)] transition-all duration-300;
+  }
+
+  .input-field:focus {
+    animation: neonPulse 1.1s ease-in-out infinite;
   }
   
   /* Make all touch targets at least 48px high for mobile first */
   .touch-target {
     @apply min-h-[48px];
+  }
+}
+
+@keyframes neonPulse {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(0, 255, 65, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(0, 255, 65, 0.55);
+  }
+}
+
+@keyframes headingGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(0, 255, 65, 0.55));
+    opacity: 0.95;
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgba(0, 255, 65, 0.95));
+    opacity: 1;
   }
 }

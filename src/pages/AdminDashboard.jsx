@@ -73,15 +73,15 @@ const AdminDashboard = () => {
   }
 
   // Calculating KPIs
-  const totalTeams = registrations.filter(r => r.registration_type === 'Team').length;
+  const REGISTRATION_LIMIT = 100;
   const totalSolo = registrations.filter(r => r.registration_type === 'Solo').length;
   const totalParticipants = registrations.length;
+  const limitExceeded = totalParticipants >= REGISTRATION_LIMIT;
 
   // Filtering System
   const filteredData = registrations.filter(r => 
     r.lead_name?.toLowerCase().includes(search.toLowerCase()) || 
-    r.email?.toLowerCase().includes(search.toLowerCase()) ||
-    (r.team_name && r.team_name.toLowerCase().includes(search.toLowerCase()))
+    r.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -108,26 +108,31 @@ const AdminDashboard = () => {
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass-card p-6 flex items-center gap-4">
-            <div className="p-4 bg-neon-green/10 rounded-full border border-neon-green/30 text-neon-green"><Users /></div>
-            <div>
-              <p className="text-gray-400 font-orbitron text-xs uppercase tracking-widest">Total Teams</p>
-              <p className="text-4xl font-bold font-inter text-white">{totalTeams}</p>
-            </div>
-          </motion.div>
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="glass-card p-6 flex items-center gap-4">
             <div className="p-4 bg-neon-green/10 rounded-full border border-neon-green/30 text-neon-green"><User /></div>
             <div>
               <p className="text-gray-400 font-orbitron text-xs uppercase tracking-widest">Total Solo</p>
               <p className="text-4xl font-bold font-inter text-white">{totalSolo}</p>
             </div>
           </motion.div>
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="glass-card p-6 flex items-center gap-4">
-            <div className="p-4 bg-neon-green/10 rounded-full border border-neon-green/30 text-neon-green"><Terminal /></div>
+          <motion.div
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.1 }}
+            className={`glass-card p-6 flex items-center gap-4 ${limitExceeded ? 'border-red-500/50 shadow-[0_0_22px_rgba(239,68,68,0.25)]' : ''}`}
+          >
+            <div className={`p-4 rounded-full border ${limitExceeded ? 'bg-red-500/10 border-red-500/40 text-red-300' : 'bg-neon-green/10 border-neon-green/30 text-neon-green'}`}>
+              <Terminal />
+            </div>
             <div>
               <p className="text-gray-400 font-orbitron text-xs uppercase tracking-widest">Total Entries</p>
               <p className="text-4xl font-bold font-inter text-white">{totalParticipants}</p>
+              {limitExceeded && (
+                <div className="mt-2 inline-flex items-center px-2 py-1 rounded border border-red-500/40 bg-red-500/10 text-xs text-red-200 font-inter">
+                  Limit Exceeded
+                </div>
+              )}
             </div>
           </motion.div>
         </div>
@@ -182,7 +187,6 @@ const AdminDashboard = () => {
                     >
                       <td className="p-4">
                         <div className="font-bold text-white">{reg.lead_name}</div>
-                        {reg.team_name && <div className="text-xs text-gray-400 mt-1">Team: <span className="text-neon-green">{reg.team_name}</span></div>}
                       </td>
                       <td className="p-4">
                         <span className={`px-2 py-1 rounded text-xs border ${reg.registration_type === 'Solo' ? 'border-blue-500/50 text-blue-400 bg-blue-500/10' : 'border-purple-500/50 text-purple-400 bg-purple-500/10'}`}>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Terminal, CheckCircle, AlertTriangle } from 'lucide-react';
@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 const RegistrationForm = () => {
   const { register, handleSubmit, watch, reset, formState: { errors, isSubmitting } } = useForm({
+    shouldUnregister: true,
     defaultValues: {
       registration_type: 'Solo',
       status: 'Student'
@@ -13,18 +14,93 @@ const RegistrationForm = () => {
   });
 
   const [toast, setToast] = useState(null);
+  const [registrationCount, setRegistrationCount] = useState(null);
+  const registrationLimit = 100;
+  const redirectTimeoutRef = useRef(null);
 
   const watchType = watch('registration_type');
   const watchStatus = watch('status');
+  const [registrationType, setRegistrationType] = useState('Solo');
+
+  useEffect(() => {
+    if (watchType === 'Solo' || watchType === 'Duo') setRegistrationType(watchType);
+  }, [watchType]);
+
+  const fetchRegistrationCount = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/registration-count');
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to fetch registration count');
+      setRegistrationCount(typeof json.count === 'number' ? json.count : 0);
+    } catch (e) {
+      // Non-blocking: allow registration attempt, backend still enforces the limit
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    fetchRegistrationCount();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const limitReached = useMemo(() => {
+    if (typeof registrationCount !== 'number') return false;
+    return registrationCount >= registrationLimit;
+  }, [registrationCount]);
+
+  const slotsLeft = useMemo(() => {
+    if (typeof registrationCount !== 'number') return null;
+    return Math.max(0, registrationLimit - registrationCount);
+  }, [registrationCount]);
 
   const onSubmit = async (data) => {
+    const normalizedStatus = data.status === 'Working Professional' ? 'Working' : 'Student';
+
+    const payload = watchType === 'Duo'
+      ? {
+          registration_type: 'Duo',
+          lead_name: data.lead_name,
+          phone: data.phone,
+          email: data.email,
+          status: normalizedStatus,
+          member2: {
+            name: data.member2_name,
+            phone: data.member2_phone,
+            email: data.member2_email,
+          },
+          ...(normalizedStatus === 'Student'
+            ? { collegeName: data.collegeName, course: data.course }
+            : { jobRole: data.jobRole, companyName: data.companyName }),
+          instagram: data.instagram,
+          linkedin: data.linkedin,
+        }
+      : {
+          registration_type: 'Solo',
+          lead_name: data.lead_name,
+          phone: data.phone,
+          email: data.email,
+          status: normalizedStatus,
+          ...(normalizedStatus === 'Student'
+            ? { collegeName: data.collegeName, course: data.course }
+            : { jobRole: data.jobRole, companyName: data.companyName }),
+          instagram: data.instagram,
+          linkedin: data.linkedin,
+        };
+
     try {
       const response = await fetch('http://localhost:5000/api/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
@@ -33,8 +109,13 @@ const RegistrationForm = () => {
         throw new Error(result.error || 'Something went wrong. Try again.');
       }
       
-      setToast({ type: 'success', message: result.message || 'Registration successful! Entering the Matrix...' });
+      setToast({ type: 'success', message: 'Registration सफल! Redirecting to WhatsApp group...' });
       reset();
+      fetchRegistrationCount();
+
+      redirectTimeoutRef.current = setTimeout(() => {
+        window.location.href = 'https://chat.whatsapp.com/JbpTiZFhtqdCIUXyCZvo5Z?mode=gi_t';
+      }, 1500);
     } catch (error) {
       console.error(error);
       setToast({ type: 'error', message: error.message || 'Something went wrong. Try again.' });
@@ -79,80 +160,105 @@ const RegistrationForm = () => {
             >
               <Terminal className="text-neon-green w-8 h-8" />
             </motion.div>
-            <h1 className="text-3xl sm:text-4xl font-black font-orbitron neon-text mb-2 tracking-wider uppercase">Init_Sequence</h1>
-            <p className="text-gray-400 font-inter max-w-md mx-auto">Join the cyber revolution. Register for the upcoming Hackathon.</p>
+            <h1 className="text-3xl sm:text-4xl font-black font-orbitron neon-text neon-heading-glow mb-2 tracking-wider uppercase">
+              MYST X HACKATHON
+            </h1>
+            <p className="text-gray-400 font-inter max-w-md mx-auto">Join the ultimate coding battle. Register now.</p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-            
+            {/* Title */}
+            <div className="flex items-center justify-center">
+              <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-neon-green/30 bg-neon-green/10">
+                <span className="text-xs font-orbitron tracking-widest uppercase text-neon-green">
+                  {registrationType === 'Solo' ? 'Solo Mode' : 'Duo Mode'}
+                </span>
+              </div>
+            </div>
+
             {/* Registration Type Toggle */}
             <div className="grid grid-cols-2 gap-4">
-              <label 
+              <label
                 className={`relative cursor-pointer touch-target flex items-center justify-center rounded-lg border transition-all duration-300 font-orbitron tracking-widest uppercase ${watchType === 'Solo' ? 'border-neon-green bg-neon-green/10 text-neon-green shadow-sm shadow-neon-green/50' : 'border-gray-800 bg-black text-gray-500 hover:border-neon-green/50 hover:text-neon-green/70'}`}
               >
                 <input type="radio" value="Solo" {...register('registration_type')} className="sr-only" />
-                <span>Solo Element</span>
+                <span>Solo</span>
               </label>
-              
-              <label 
-                className={`relative cursor-pointer touch-target flex items-center justify-center rounded-lg border transition-all duration-300 font-orbitron tracking-widest uppercase ${watchType === 'Team' ? 'border-neon-green bg-neon-green/10 text-neon-green shadow-sm shadow-neon-green/50' : 'border-gray-800 bg-black text-gray-500 hover:border-neon-green/50 hover:text-neon-green/70'}`}
+
+              <label
+                className={`relative cursor-pointer touch-target flex items-center justify-center rounded-lg border transition-all duration-300 font-orbitron tracking-widest uppercase ${watchType === 'Duo' ? 'border-neon-green bg-neon-green/10 text-neon-green shadow-sm shadow-neon-green/50' : 'border-gray-800 bg-black text-gray-500 hover:border-neon-green/50 hover:text-neon-green/70'}`}
               >
-                <input type="radio" value="Team" {...register('registration_type')} className="sr-only" />
-                <span>Team Array</span>
+                <input type="radio" value="Duo" {...register('registration_type')} className="sr-only" />
+                <span>Duo</span>
               </label>
             </div>
-
-            <AnimatePresence mode="wait">
-              {watchType === 'Team' && (
-                <motion.div
-                  key="team-fields"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="space-y-4 overflow-hidden"
-                >
-                  <div>
-                    <label className="block text-xs font-orbitron text-neon-green mb-1 tracking-wider">Team Name_ *</label>
-                    <input 
-                      {...register('team_name', { required: watchType === 'Team' ? 'Team name is required' : false })}
-                      className="input-field touch-target" 
-                      placeholder="e.g. Cyber Punks"
-                    />
-                    {errors.team_name && <span className="text-red-500 text-xs mt-1 block">{errors.team_name.message}</span>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-orbitron text-neon-green mb-1 tracking-wider">Team Members_ *</label>
-                    <textarea 
-                      {...register('team_members', { required: watchType === 'Team' ? 'Members are required' : false })}
-                      className="input-field min-h-[100px]" 
-                      placeholder="List all member names separated by commas"
-                    />
-                    {errors.team_members && <span className="text-red-500 text-xs mt-1 block">{errors.team_members.message}</span>}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             <hr className="border-neon-green/10" />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-orbitron text-gray-400 mb-1 tracking-wider">Lead Name_ *</label>
-                <input {...register('lead_name', { required: 'Name is required' })} className="input-field touch-target" placeholder="Jane Doe" />
+                <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">Lead Name <span className="text-neon-green">*</span></label>
+                <input {...register('lead_name', { required: 'Name is required' })} className="input-field touch-target" />
                 {errors.lead_name && <span className="text-red-500 text-xs mt-1 block">{errors.lead_name.message}</span>}
               </div>
               
               <div>
-                <label className="block text-xs font-orbitron text-gray-400 mb-1 tracking-wider">Comms Link (Phone)_ *</label>
-                <input {...register('phone', { required: 'Phone is required' })} className="input-field touch-target" placeholder="+1 (555) 000-0000" />
+                <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">Contact Number <span className="text-neon-green">*</span></label>
+                <input {...register('phone', { required: 'Phone is required' })} className="input-field touch-target" />
                 {errors.phone && <span className="text-red-500 text-xs mt-1 block">{errors.phone.message}</span>}
               </div>
               
               <div className="sm:col-span-2">
-                <label className="block text-xs font-orbitron text-gray-400 mb-1 tracking-wider">Email Address_ *</label>
-                <input type="email" {...register('email', { required: 'Email is required' })} className="input-field touch-target" placeholder="hacker@matrix.net" />
+                <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">Email Address <span className="text-neon-green">*</span></label>
+                <input type="email" {...register('email', { required: 'Email is required' })} className="input-field touch-target" />
                 {errors.email && <span className="text-red-500 text-xs mt-1 block">{errors.email.message}</span>}
               </div>
+
+              <AnimatePresence mode="wait">
+                {watchType === 'Duo' && (
+                  <motion.div
+                    key="member2-fields"
+                    initial={{ opacity: 0, y: 10, height: 0 }}
+                    animate={{ opacity: 1, y: 0, height: 'auto' }}
+                    exit={{ opacity: 0, y: 10, height: 0 }}
+                    className="sm:col-span-2 overflow-hidden"
+                  >
+                    <div className="p-4 rounded-xl border border-neon-green/20 bg-black/30 space-y-4">
+                      <div className="text-xs font-orbitron tracking-widest uppercase text-neon-green">Member 2 Details</div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">Member Name <span className="text-neon-green">*</span></label>
+                          <input
+                            {...register('member2_name', { required: watchType === 'Duo' ? 'Name is required' : false })}
+                            className="input-field touch-target"
+                          />
+                          {errors.member2_name && <span className="text-red-500 text-xs mt-1 block">{errors.member2_name.message}</span>}
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">Contact Number <span className="text-neon-green">*</span></label>
+                          <input
+                            {...register('member2_phone', { required: watchType === 'Duo' ? 'Phone is required' : false })}
+                            className="input-field touch-target"
+                          />
+                          {errors.member2_phone && <span className="text-red-500 text-xs mt-1 block">{errors.member2_phone.message}</span>}
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">Email Address <span className="text-neon-green">*</span></label>
+                          <input
+                            type="email"
+                            {...register('member2_email', { required: watchType === 'Duo' ? 'Email is required' : false })}
+                            className="input-field touch-target"
+                          />
+                          {errors.member2_email && <span className="text-red-500 text-xs mt-1 block">{errors.member2_email.message}</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Status Section */}
               <div className="sm:col-span-2 space-y-4">
@@ -176,63 +282,108 @@ const RegistrationForm = () => {
                 </div>
               </div>
 
-              <AnimatePresence mode="wait">
-                {watchStatus === 'Student' ? (
-                  <motion.div
-                    key="student-field"
-                    initial={{ opacity: 0, scaleY: 0 }}
-                    animate={{ opacity: 1, scaleY: 1 }}
-                    exit={{ opacity: 0, scaleY: 0 }}
-                    className="sm:col-span-2 origin-top"
-                  >
-                    <label className="block text-xs font-orbitron text-gray-400 mb-1 tracking-wider">Course / Degree_ *</label>
-                    <input {...register('course', { required: watchStatus === 'Student' ? 'Course is required' : false })} className="input-field touch-target" placeholder="B.Sc. Computer Science" />
-                    {errors.course && <span className="text-red-500 text-xs mt-1 block">{errors.course.message}</span>}
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="working-fields"
-                    initial={{ opacity: 0, scaleY: 0 }}
-                    animate={{ opacity: 1, scaleY: 1 }}
-                    exit={{ opacity: 0, scaleY: 0 }}
-                    className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6 origin-top"
-                  >
-                    <div>
-                      <label className="block text-xs font-orbitron text-gray-400 mb-1 tracking-wider">Company Name_ *</label>
-                      <input {...register('company_name', { required: watchStatus === 'Working Professional' ? 'Company is required' : false })} className="input-field touch-target" placeholder="CyberDyne Systems" />
-                      {errors.company_name && <span className="text-red-500 text-xs mt-1 block">{errors.company_name.message}</span>}
-                    </div>
-                    <div>
-                      <label className="block text-xs font-orbitron text-gray-400 mb-1 tracking-wider">Job Role_ *</label>
-                      <input {...register('job_role', { required: watchStatus === 'Working Professional' ? 'Role is required' : false })} className="input-field touch-target" placeholder="Security Engineer" />
-                      {errors.job_role && <span className="text-red-500 text-xs mt-1 block">{errors.job_role.message}</span>}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <div className="sm:col-span-2 pt-2">
+                <AnimatePresence mode="wait">
+                  {watchStatus === 'Student' ? (
+                    <motion.div
+                      key="student-fields"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-6"
+                    >
+                      <div>
+                        <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">
+                          College Name <span className="text-neon-green">*</span>
+                        </label>
+                        <input
+                          {...register('collegeName', { required: watchStatus === 'Student' ? 'College Name is required' : false })}
+                          className="input-field touch-target"
+                        />
+                        {errors.collegeName && <span className="text-red-500 text-xs mt-1 block">{errors.collegeName.message}</span>}
+                      </div>
 
-              {/* Socials */}
-              <div className="sm:col-span-2 pt-4 border-t border-neon-green/10">
-                <label className="block text-xs font-orbitron text-neon-green mb-4 tracking-wider">Digital Footprint (Optional)_</label>
-                <div className="space-y-4">
-                  <div className="flex bg-black/50 border border-neon-green/30 rounded-lg overflow-hidden group focus-within:border-neon-green focus-within:shadow-[0_0_10px_rgba(0,255,65,0.3)] transition-all">
-                    <span className="bg-neon-green/10 px-4 py-3 text-gray-400 text-sm border-r border-neon-green/30 flex items-center">instagram.com/</span>
-                    <input {...register('instagram')} className="w-full bg-transparent px-4 py-3 text-white placeholder-gray-600 focus:outline-none touch-target" placeholder="handle" />
+                      <div>
+                        <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">
+                          Course <span className="text-neon-green">*</span>
+                        </label>
+                        <input
+                          {...register('course', { required: watchStatus === 'Student' ? 'Course is required' : false })}
+                          className="input-field touch-target"
+                        />
+                        {errors.course && <span className="text-red-500 text-xs mt-1 block">{errors.course.message}</span>}
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="working-fields"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-6"
+                    >
+                      <div>
+                        <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">
+                          Job Role <span className="text-neon-green">*</span>
+                        </label>
+                        <input
+                          {...register('jobRole', { required: watchStatus === 'Working Professional' ? 'Job Role is required' : false })}
+                          className="input-field touch-target"
+                        />
+                        {errors.jobRole && <span className="text-red-500 text-xs mt-1 block">{errors.jobRole.message}</span>}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">
+                          Company Name <span className="text-neon-green">*</span>
+                        </label>
+                        <input
+                          {...register('companyName', { required: watchStatus === 'Working Professional' ? 'Company Name is required' : false })}
+                          className="input-field touch-target"
+                        />
+                        {errors.companyName && <span className="text-red-500 text-xs mt-1 block">{errors.companyName.message}</span>}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="sm:col-span-2 pt-4 border-t border-neon-green/10 space-y-4">
+                <label className="block text-xs font-orbitron text-neon-green mb-1 tracking-wider">Social Links_</label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">Instagram Link</label>
+                    <input {...register('instagram')} className="input-field touch-target" />
                   </div>
-                  
-                  <div className="flex bg-black/50 border border-neon-green/30 rounded-lg overflow-hidden group focus-within:border-neon-green focus-within:shadow-[0_0_10px_rgba(0,255,65,0.3)] transition-all">
-                    <span className="bg-neon-green/10 px-4 py-3 text-gray-400 text-sm border-r border-neon-green/30 flex items-center">linkedin.com/in/</span>
-                    <input {...register('linkedin')} className="w-full bg-transparent px-4 py-3 text-white placeholder-gray-600 focus:outline-none touch-target" placeholder="handle" />
+                  <div>
+                    <label className="block text-sm font-inter font-semibold text-gray-300 mb-1 tracking-wide">LinkedIn Link</label>
+                    <input {...register('linkedin')} className="input-field touch-target" />
                   </div>
                 </div>
               </div>
             </div>
 
             <div className="pt-6">
-              <button 
+              {limitReached && (
+                <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                  <span className="font-semibold">⚠️ Registration limit reached</span>
+                  <div className="text-xs mt-1 text-red-200/80">Registration full (Max 100 reached)</div>
+                </div>
+              )}
+
+              {slotsLeft !== null && !limitReached && (
+                <div className="mb-3 text-xs text-gray-400 font-inter">
+                  Slots left: <span className="text-neon-green font-semibold">{slotsLeft}</span> / {registrationLimit}
+                </div>
+              )}
+
+              <motion.button
                 type="submit" 
-                disabled={isSubmitting}
-                className="neon-button w-full flex justify-center items-center gap-2 touch-target"
+                disabled={isSubmitting || limitReached}
+                whileTap={{ scale: 0.97 }}
+                whileHover={{ scale: 1.01 }}
+                className={`neon-button w-full flex justify-center items-center gap-2 touch-target ${limitReached ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}`}
               >
                 {isSubmitting ? (
                   <motion.div
@@ -243,14 +394,10 @@ const RegistrationForm = () => {
                 ) : (
                   <>Execute Registration <CheckCircle className="w-5 h-5" /></>
                 )}
-              </button>
+              </motion.button>
             </div>
             
-            <div className="text-center mt-6">
-              <Link to="/admin" className="text-xs text-gray-600 font-orbitron hover:text-neon-green/80 transition-colors uppercase tracking-widest">
-                 Access Admin Root_
-              </Link>
-            </div>
+            {/* Admin access intentionally hidden from user view */}
           </form>
         </div>
       </motion.div>
