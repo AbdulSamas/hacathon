@@ -4,13 +4,16 @@ import { Users, User, Shield, Search, ArrowLeft, RefreshCw, Terminal } from 'luc
 import { Link } from 'react-router-dom';
 
 const AdminDashboard = () => {
+  const REGISTRATION_LIMIT = 100;
   const [registrations, setRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   
   // Simple auth gate for mock purposes
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
 
   const fetchRegistrations = async () => {
     setLoading(true);
@@ -38,10 +41,16 @@ const AdminDashboard = () => {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (password === '0000') { // Hardcoded password for prototype
+    setAuthError('');
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const expectedEmail = 'mystnaaz@gmail.com';
+    const expectedPassword = 'nazil123';
+
+    if (normalizedEmail === expectedEmail && password === expectedPassword) {
       setIsAuthenticated(true);
     } else {
-      alert('Access Denied');
+      setAuthError('Invalid credentials');
     }
   };
 
@@ -52,18 +61,31 @@ const AdminDashboard = () => {
           <Terminal className="w-12 h-12 text-neon-green mx-auto mb-4" />
           <h2 className="text-2xl font-orbitron text-neon-green mb-6 uppercase tracking-widest">Admin Auth</h2>
           <form onSubmit={handleLogin} className="space-y-4">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input-field text-center font-orbitron tracking-widest"
+              placeholder="EMAIL"
+              autoComplete="username"
+              required
+            />
             <input 
               type="password" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="input-field text-center font-orbitron tracking-widest"
-              placeholder="ENTER PASSCODE (0000)"
+              placeholder="PASSWORD"
+              autoComplete="current-password"
+              required
             />
             <button type="submit" className="neon-button w-full">Access Data</button>
           </form>
-          <div className="mt-6 text-sm text-gray-500 font-inter">
-            Passcode: 0000
-          </div>
+          {authError && (
+            <div className="mt-4 text-sm text-red-300 font-inter">
+              {authError}
+            </div>
+          )}
           <Link to="/" className="inline-block mt-4 text-xs text-gray-400 hover:text-neon-green font-orbitron tracking-wider">
             &lt; Return to Base
           </Link>
@@ -73,10 +95,10 @@ const AdminDashboard = () => {
   }
 
   // Calculating KPIs
-  const REGISTRATION_LIMIT = 100;
   const totalSolo = registrations.filter(r => r.registration_type === 'Solo').length;
   const totalParticipants = registrations.length;
   const limitExceeded = totalParticipants >= REGISTRATION_LIMIT;
+  const slotsLeft = Math.max(0, REGISTRATION_LIMIT - totalParticipants);
 
   // Filtering System
   const filteredData = registrations.filter(r => 
@@ -128,6 +150,9 @@ const AdminDashboard = () => {
             <div>
               <p className="text-gray-400 font-orbitron text-xs uppercase tracking-widest">Total Entries</p>
               <p className="text-4xl font-bold font-inter text-white">{totalParticipants}</p>
+              <div className="mt-2 text-xs text-gray-400 font-inter">
+                Slots left: <span className="text-neon-green font-semibold">{slotsLeft}</span> / {REGISTRATION_LIMIT}
+              </div>
               {limitExceeded && (
                 <div className="mt-2 inline-flex items-center px-2 py-1 rounded border border-red-500/40 bg-red-500/10 text-xs text-red-200 font-inter">
                   Limit Exceeded

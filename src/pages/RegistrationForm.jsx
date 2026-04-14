@@ -160,10 +160,12 @@ const RegistrationForm = () => {
             >
               <Terminal className="text-neon-green w-8 h-8" />
             </motion.div>
+            <div className="text-sm sm:text-base font-orbitron font-extrabold tracking-[0.35em] uppercase text-neon-green neon-text mb-3">
+              BUILD. BREAK. WIN.
+            </div>
             <h1 className="text-3xl sm:text-4xl font-black font-orbitron neon-text neon-heading-glow mb-2 tracking-wider uppercase">
               MYST X HACKATHON
             </h1>
-            <p className="text-gray-400 font-inter max-w-md mx-auto">Join the ultimate coding battle. Register now.</p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
@@ -369,12 +371,6 @@ const RegistrationForm = () => {
                 <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
                   <span className="font-semibold">⚠️ Registration limit reached</span>
                   <div className="text-xs mt-1 text-red-200/80">Registration full (Max 100 reached)</div>
-                </div>
-              )}
-
-              {slotsLeft !== null && !limitReached && (
-                <div className="mb-3 text-xs text-gray-400 font-inter">
-                  Slots left: <span className="text-neon-green font-semibold">{slotsLeft}</span> / {registrationLimit}
                 </div>
               )}
 
